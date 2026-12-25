@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 .tabs{display:flex;gap:6px;padding:12px 0 0}
 .tabs button{flex:1;border:0;border-radius:12px 12px 0 0;padding:10px;background:rgba(255,255,255,.12);color:#fff;font-weight:600;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
-main{padding:16px 0 calc(170px + env(safe-area-inset-bottom))}html{scroll-padding-bottom:180px}body:has(textarea:focus,input:not([type=radio]):not([type=checkbox]):focus) .bar{display:none}
+main{padding:16px 0 4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .card h2{font-size:18px;margin-bottom:12px}
 .prod{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
@@ -66,7 +66,7 @@ textarea{min-height:64px;resize:vertical}
 .ped p{margin:6px 0 10px;color:var(--mut);font-size:14px}
 .again{border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--sky);color:var(--blue);font-weight:600;cursor:pointer}
 .empty{text-align:center;color:var(--mut);padding:40px 0}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(6,40,92,.12)}
+.bar{background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(28px + env(safe-area-inset-bottom))}
 .bar .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:0}
 .tot small{display:block;font-size:12px;color:var(--mut)}
 .tot b{font-size:24px}
@@ -112,7 +112,7 @@ textarea{min-height:64px;resize:vertical}
 <label for="nombre">Nombre</label>
 <input id="nombre" autocomplete="name" placeholder="Ej.: María Pérez">
 <label for="tel">Celular</label>
-<input id="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="9 dígitos">
+<input id="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="9 dígitos"><p class="hint">Debe ser tu número de WhatsApp: ahí te confirmamos el pedido.</p>
 <label for="zona">Zona o barrio</label>
 <div id="zonaBox"></div>
 <label for="dir">Dirección</label>
@@ -276,7 +276,7 @@ const txt = [
 '*Total: ' + S(o.total) + '*',
 'Pago: ' + o.pago + (o.pagaCon ? ' (pago con S/ ' + o.pagaCon + ')' : ''),
 'Entrega: ' + o.dia + ', ' + o.horario,
-'Nombre: ' + o.nombre, 'Celular del cliente: ' + o.telefono,
+'Nombre: ' + o.nombre, 'Celular registrado: ' + o.telefono,
 'Zona: ' + o.zona,
 'Dirección: ' + o.direccion + (o.referencia ? ' (' + o.referencia + ')' : ''),
 o.ubicacion ? 'Ubicación: ' + o.ubicacion : '',
