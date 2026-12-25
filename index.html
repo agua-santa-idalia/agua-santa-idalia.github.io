@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 .tabs{display:flex;gap:6px;padding:12px 0 0}
 .tabs button{flex:1;border:0;border-radius:12px 12px 0 0;padding:10px;background:rgba(255,255,255,.12);color:#fff;font-weight:600;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
-main{padding:16px 0 120px}
+main{padding:16px 0 calc(170px + env(safe-area-inset-bottom))}html{scroll-padding-bottom:180px}body:has(textarea:focus,input:not([type=radio]):not([type=checkbox]):focus) .bar{display:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .card h2{font-size:18px;margin-bottom:12px}
 .prod{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
