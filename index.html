@@ -253,8 +253,8 @@ t.textContent = 'Ubicación agregada ✓';
 }, () => { t.textContent = 'No se pudo obtener la ubicación. Escribe una buena referencia.' }, {enableHighAccuracy:true, timeout:12000});
 };
 function codigo(){ const d = new Date(); return 'SI-' + String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') + String(Math.floor(Math.random()*900+100)) }
-$('bSend').onclick = () => {
-const err = $('err'); err.textContent = '';
+let precioOk = 0; function refrescarCfg(){ const antes = JSON.stringify(CFG.productos.map(p => [p.id, p.precio])); const ctl = window.AbortController ? new AbortController() : null; const t = setTimeout(() => ctl && ctl.abort(), 6000); return fetch(CFG.scriptUrl + '?a=config', ctl ? {signal: ctl.signal} : {}).then(r => r.json()).then(c => { clearTimeout(t); if (!c || !Array.isArray(c.productos) || !c.productos.length) return false; store.set('si_cfg', c); CFG.productos = c.productos; if (Array.isArray(c.zonas)) CFG.zonas = c.zonas; const cambio = JSON.stringify(CFG.productos.map(p => [p.id, p.precio])) !== antes; if (cambio) { prods(); render(); } return cambio; }).catch(() => { clearTimeout(t); return false; }); } document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refrescarCfg().then(() => { precioOk = Date.now(); }); }); $('bSend').onclick = () => {
+const err = $('err'); err.textContent = ''; if (Date.now() - precioOk > 60000) { const b = $('bSend'); b.disabled = true; refrescarCfg().then(cambio => { b.disabled = false; precioOk = Date.now(); if (cambio) err.textContent = 'Los precios se actualizaron. Revisa el nuevo total y vuelve a tocar el botón.'; else b.click(); }); return; }
 const tel = $('tel').value.replace(/\D/g,'');
 if (total() === 0) return err.textContent = 'Elige al menos un producto.';
 if (!$('nombre').value.trim()) return err.textContent = 'Escribe tu nombre.';
@@ -332,7 +332,7 @@ fetch(CFG.scriptUrl + '?a=config').then(r => r.json()).then(c => {
 if (!c || !Array.isArray(c.productos) || !c.productos.length) return;
 store.set('si_cfg', c);
 CFG.productos = c.productos; CFG.zonas = Array.isArray(c.zonas) ? c.zonas : [];
-prods(); zonas(); render();
+prods(); zonas(); render(); precioOk = Date.now();
 }).catch(() => {});
 } catch(e){}
 // Instalación
