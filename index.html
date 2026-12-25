@@ -178,7 +178,7 @@ textarea{min-height:64px;resize:vertical}
 <script>
 {
 const CFG = {
-whatsapp: '51929551287',
+whatsapp: '51929551287', scriptUrl: 'https://script.google.com/macros/s/AKfycbyvijw0fprkYq2MdOu3yajvW4s98PpRtQffmTPEQGQgdioeRzHKA88kEz_u92uUxdAD/exec',
 productos: [
 {id:'rec', nombre:'Recarga 20 L', detalle:'Entregas tu bidón vacío', precio:5},
 {id:'vac', nombre:'Bidón vacío 20 L', detalle:'Bidón nuevo, sin agua', precio:18},
@@ -266,7 +266,7 @@ $('dlg').hidden = false; $('bConf').focus();
 };
 $('bConf').addEventListener('click', () => {
 if (!pend) return;
-const o = pend; pend = null;
+const o = pend; pend = null; try { fetch(CFG.scriptUrl, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(o)}).catch(()=>{}); } catch(e){}
 const hist = store.get('si_pedidos', []); hist.unshift(o); store.set('si_pedidos', hist.slice(0, 30));
 setTimeout(() => {
 CFG.productos.forEach(p => qty[p.id] = 0); $('paga').value=''; $('nota').value=''; render();
