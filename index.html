@@ -52,8 +52,6 @@ textarea{min-height:64px;resize:vertical}
 .loc{margin-top:8px;border:0;background:none;color:var(--blue);font-weight:600;padding:8px 0;cursor:pointer;min-height:44px}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 0}
 .paybox{margin-top:12px;background:var(--sky);border-radius:12px;padding:12px;font-size:14px}
-.paybox b{font-size:18px}
-.copy{margin-left:8px;border:0;border-radius:8px;padding:6px 10px;background:var(--blue);color:#fff;cursor:pointer}
 .err{color:#d43a2f;font-size:14px;margin:8px 0 0;min-height:1em}
 .mis{padding:16px 0 40px}
 .ped{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
@@ -159,9 +157,6 @@ textarea{min-height:64px;resize:vertical}
 <script>
 {
 const CFG = {
-yape: '953 466 413',
-plin: '953 466 413',
-titular: 'Santa Idalia',
 whatsapp: '51953466413',
 productos: [
 {id:'rec', nombre:'Recarga 20 L', detalle:'Entregas tu bidón vacío', precio:5},
@@ -193,20 +188,7 @@ CFG.productos.forEach(p => $('q_'+p.id).textContent = qty[p.id]);
 $('total').textContent = S(total());
 const pago = document.querySelector('input[name=pago]:checked').value;
 $('vuelto').hidden = pago !== 'Efectivo';
-const box = $('payBox');
-if (pago === 'Efectivo') { box.textContent = 'Pagas al recibir tu pedido.'; }
-else {
-const num = pago === 'Yape' ? CFG.yape : CFG.plin;
-box.innerHTML = '';
-const t = document.createElement('div');
-t.append('Paga con ' + pago + ' a ' + CFG.titular + ': ');
-const b = document.createElement('b'); b.textContent = num; t.append(b);
-const c = document.createElement('button'); c.type='button'; c.className='copy'; c.textContent='Copiar';
-c.onclick = async () => { try{ await navigator.clipboard.writeText(num.replace(/\s/g,'')); c.textContent='Copiado' }catch(e){ c.textContent='Cópialo a mano' } };
-t.append(c);
-const h = document.createElement('div'); h.className='hint'; h.textContent='Envía la captura del pago por WhatsApp.';
-box.append(t, h);
-}
+$('payBox').textContent = pago === 'Efectivo' ? 'Pagas al recibir tu pedido.' : 'Pagas con ' + pago + ' al recibir tu pedido. El repartidor te dará el número.';
 }
 $('prods').addEventListener('click', e => {
 const b = e.target.closest('button[data-p]'); if (!b) return;
