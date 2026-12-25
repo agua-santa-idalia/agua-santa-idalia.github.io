@@ -113,6 +113,8 @@ textarea{min-height:64px;resize:vertical}
 <input id="nombre" autocomplete="name" placeholder="Ej.: María Pérez">
 <label for="tel">Celular</label>
 <input id="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="9 dígitos">
+<label for="zona">Zona o barrio</label>
+<div id="zonaBox"></div>
 <label for="dir">Dirección</label>
 <input id="dir" autocomplete="street-address" placeholder="Jr., Av., calle y número">
 <label for="ref">Referencia</label>
@@ -181,28 +183,48 @@ const CFG = {
 whatsapp: '51929551287', scriptUrl: 'https://script.google.com/macros/s/AKfycbyvijw0fprkYq2MdOu3yajvW4s98PpRtQffmTPEQGQgdioeRzHKA88kEz_u92uUxdAD/exec',
 productos: [
 {id:'rec', nombre:'Recarga 20 L', detalle:'Entregas tu bidón vacío', precio:5},
+{id:'pre', nombre:'Bidón prestado + agua 20 L', detalle:'Te prestamos el bidón; lo devuelves en tu próxima recarga', precio:5},
 {id:'vac', nombre:'Bidón vacío 20 L', detalle:'Bidón nuevo, sin agua', precio:18},
 {id:'nue', nombre:'Bidón + agua 20 L', detalle:'Bidón nuevo lleno', precio:25}
-]
+],
+zonas: []
 };
 const $ = id => document.getElementById(id);
 $('lg2').src = $('lg').src;
-const qty = {}; CFG.productos.forEach(p => qty[p.id] = 0);
 const S = n => 'S/ ' + n.toFixed(2);
 const store = {
 get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d }catch(e){ return d } },
 set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
 };
 let ubic = '', pend = null;
+const qty = {};
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function prods(){
+CFG.productos.forEach(p => { if (!(p.id in qty)) qty[p.id] = 0 });
+Object.keys(qty).forEach(k => { if (!CFG.productos.some(p => p.id === k)) delete qty[k] });
 $('prods').innerHTML = CFG.productos.map(p => `
 <div class="prod">
-<div><b>${p.nombre}</b><small>${p.detalle}</small><div class="price">${S(p.precio)}</div></div>
+<div><b>${esc(p.nombre)}</b><small>${esc(p.detalle)}</small><div class="price">${S(p.precio)}</div></div>
 <div class="step">
-<button type="button" data-p="${p.id}" data-d="-1" aria-label="Quitar ${p.nombre}">−</button>
-<output id="q_${p.id}">0</output>
-<button type="button" data-p="${p.id}" data-d="1" aria-label="Agregar ${p.nombre}">+</button>
+<button type="button" data-p="${esc(p.id)}" data-d="-1" aria-label="Quitar ${esc(p.nombre)}">−</button>
+<output id="q_${esc(p.id)}">0</output>
+<button type="button" data-p="${esc(p.id)}" data-d="1" aria-label="Agregar ${esc(p.nombre)}">+</button>
 </div>
 </div>`).join('');
+}
+function zonas(){
+const box = $('zonaBox'), v = $('zona') ? $('zona').value : (store.get('si_cliente', {}).zona || '');
+if (CFG.zonas.length) {
+box.innerHTML = '<select id="zona"><option value="">Elige tu zona</option>' + CFG.zonas.map(z => '<option>' + esc(z) + '</option>').join('') + '<option value="Otra">Otra zona</option></select>';
+$('zona').value = CFG.zonas.indexOf(v) >= 0 || v === 'Otra' ? v : '';
+} else {
+box.innerHTML = '<input id="zona" autocomplete="address-level3" placeholder="Ej.: Barrios Altos">';
+$('zona').value = v;
+}
+}
+const cfgG = store.get('si_cfg', null);
+if (cfgG && cfgG.productos && cfgG.productos.length) { CFG.productos = cfgG.productos; CFG.zonas = cfgG.zonas || []; }
+prods();
 function total(){ return CFG.productos.reduce((s,p) => s + qty[p.id]*p.precio, 0) }
 function render(){
 CFG.productos.forEach(p => $('q_'+p.id).textContent = qty[p.id]);
@@ -219,6 +241,8 @@ document.querySelectorAll('input[name=pago]').forEach(r => r.addEventListener('c
 const cli = store.get('si_cliente', {});
 ['nombre','tel','dir','ref'].forEach(k => { if (cli[k]) $(k).value = cli[k] });
 if (cli.ubic) { ubic = cli.ubic; $('locTxt').textContent = 'Ubicación guardada ✓' }
+zonas();
+if ($('zona') && cli.zona && !$('zona').value) $('zona').value = cli.zona;
 $('bLoc').onclick = () => {
 const t = $('locTxt');
 if (!navigator.geolocation) { t.textContent = 'Tu celular no permite compartir ubicación aquí. Escribe una buena referencia.'; return }
@@ -235,16 +259,17 @@ const tel = $('tel').value.replace(/\D/g,'');
 if (total() === 0) return err.textContent = 'Elige al menos un producto.';
 if (!$('nombre').value.trim()) return err.textContent = 'Escribe tu nombre.';
 if (!/^9\d{8}$/.test(tel)) return err.textContent = 'Escribe tu celular de 9 dígitos.';
+if (!$('zona').value.trim()) return err.textContent = 'Indica tu zona o barrio.';
 if (!$('dir').value.trim()) return err.textContent = 'Escribe tu dirección.';
 const pago = document.querySelector('input[name=pago]:checked').value;
 const o = {
 codigo: codigo(), fecha: new Date().toLocaleString('es-PE'),
-nombre: $('nombre').value.trim(), telefono: tel, direccion: $('dir').value.trim(), referencia: $('ref').value.trim(), ubicacion: ubic,
+nombre: $('nombre').value.trim(), telefono: tel, zona: $('zona').value.trim(), direccion: $('dir').value.trim(), referencia: $('ref').value.trim(), ubicacion: ubic,
 items: CFG.productos.filter(p => qty[p.id]).map(p => ({id:p.id, nombre:p.nombre, cant:qty[p.id], precio:p.precio})),
 total: total(), pago, pagaCon: pago === 'Efectivo' ? $('paga').value.trim() : '',
 dia: document.querySelector('input[name=dia]:checked').value, horario: $('hora').value, nota: $('nota').value.trim()
 };
-store.set('si_cliente', {nombre:o.nombre, tel, dir:o.direccion, ref:o.referencia, ubic});
+store.set('si_cliente', {nombre:o.nombre, tel, zona:o.zona, dir:o.direccion, ref:o.referencia, ubic});
 const txt = [
 '*Pedido ' + o.codigo + '* – Santa Idalia',
 ...o.items.map(i => '• ' + i.cant + ' × ' + i.nombre + ' = ' + S(i.cant*i.precio)),
@@ -252,6 +277,7 @@ const txt = [
 'Pago: ' + o.pago + (o.pagaCon ? ' (pago con S/ ' + o.pagaCon + ')' : ''),
 'Entrega: ' + o.dia + ', ' + o.horario,
 'Nombre: ' + o.nombre, 'Celular del cliente: ' + o.telefono,
+'Zona: ' + o.zona,
 'Dirección: ' + o.direccion + (o.referencia ? ' (' + o.referencia + ')' : ''),
 o.ubicacion ? 'Ubicación: ' + o.ubicacion : '',
 o.nota ? 'Nota: ' + o.nota : ''
@@ -300,6 +326,15 @@ scrollTo(0,0);
 }
 $('tPedir').onclick = () => tab('pedir'); $('tMis').onclick = () => tab('mis');
 render();
+// Precios y zonas desde la hoja de Google
+try {
+fetch(CFG.scriptUrl + '?a=config').then(r => r.json()).then(c => {
+if (!c || !Array.isArray(c.productos) || !c.productos.length) return;
+store.set('si_cfg', c);
+CFG.productos = c.productos; CFG.zonas = Array.isArray(c.zonas) ? c.zonas : [];
+prods(); zonas(); render();
+}).catch(() => {});
+} catch(e){}
 // Instalación
 $('instImg').src = $('ati').href;
 const ua = navigator.userAgent;
