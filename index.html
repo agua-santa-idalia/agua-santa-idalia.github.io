@@ -258,7 +258,7 @@ const err = $('err'); err.textContent = '';
 const tel = $('tel').value.replace(/\D/g,'');
 if (total() === 0) return err.textContent = 'Elige al menos un producto.';
 if (!$('nombre').value.trim()) return err.textContent = 'Escribe tu nombre.';
-if (!/^9\d{8}$/.test(tel)) return err.textContent = 'Escribe tu celular de 9 dígitos.';
+if (!/^9\d{8}$/.test(tel)) return err.textContent = 'Escribe tu celular de 9 dígitos.'; if (telFalso(tel)) return err.textContent = 'Ese número no parece real. Escribe tu número de WhatsApp: ahí te confirmamos el pedido.'; function telFalso(t){ const d = t.split(''), c = {}; d.forEach(x => c[x] = (c[x]||0) + 1); const n = Object.values(c); if (Math.max(...n) >= 7 || n.length <= 2) return true; if (/0123456|1234567|2345678|3456789|9876543|8765432|7654321|6543210/.test(t)) return true; for (let p = 1; p <= 4; p++) { if (d.every((x,i) => i < p || x === d[i-p])) return true; } return false; }
 if (!$('zona').value.trim()) return err.textContent = 'Indica tu zona o barrio.';
 if (!$('dir').value.trim()) return err.textContent = 'Escribe tu dirección.';
 const pago = document.querySelector('input[name=pago]:checked').value;
