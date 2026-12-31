@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel · Santa Idalia</title>
+<meta name="theme-color" content="#0b4fa8">
+<link rel="manifest" href="manifest-panel.json">
+<link rel="icon" id="fav" href="data:,">
+<link rel="apple-touch-icon" id="ati">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel SI">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#f4f8fd;font:16px/1.45 Poppins,system-ui,sans-serif;color:#0b1a2e}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+[hidden]{display:none!important}
+#inst{display:flex;align-items:center;gap:10px;background:#ff9f1c;color:#06285c;padding:8px 12px;font-size:14px;font-weight:600}
+#inst span{flex:1}
+#inst button{border:0;border-radius:10px;min-height:44px;padding:0 14px;font:inherit;font-weight:700;background:#06285c;color:#fff}
+#inst #cerrar{background:transparent;color:#06285c;padding:0 8px;font-size:20px}
+#carga{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+#carga img{width:96px;border-radius:22px}
+#carga button{border:0;border-radius:12px;min-height:48px;padding:0 24px;font:inherit;font-weight:700;background:#0b4fa8;color:#fff}
+iframe{flex:1;border:0;width:100%;min-height:0;display:block}
+</style>
+</head>
+<body>
+<div id="inst" hidden><span id="instTxt"></span><button id="instBtn">Instalar</button><button id="cerrar" aria-label="Cerrar">×</button></div>
+<div id="carga"><img id="ic" alt="" src="data:,"><div id="msg">Abriendo el panel…</div><button id="reint" hidden>Reintentar</button></div>
+<script>
+const URL_S = 'https://script.google.com/macros/s/AKfycbyvijw0fprkYq2MdOu3yajvW4s98PpRtQffmTPEQGQgdioeRzHKA88kEz_u92uUxdAD/exec';
+const $ = id => document.getElementById(id);
+fetch('manifest-panel.json').then(r => r.json()).then(m => { const i = m.icons[0].src; $('fav').href = i; $('ati').href = i; $('ic').src = i; }).catch(() => {});
+const ls = { get(k){ try { return localStorage.getItem(k) } catch(e){ return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch(e){} }, del(k){ try { localStorage.removeItem(k) } catch(e){} } };
+
+// Puente: el panel llama a google.script.run y aquí se envía al servidor de Google.
+window.panelLlamar = async (fn, args, ok, mal) => {
+  let j;
+  try {
+    const r = await fetch(URL_S, { method: 'POST', body: JSON.stringify({ panel: fn, args }) });
+    j = await r.json();
+  } catch (e) { return mal(new Error('No hay conexión. Revisa tu internet y vuelve a intentar.')); }
+  if (j && j.ok) { if (fn === 'listar') ls.set('si_panel_pin', args[0]); return ok(j.r); }
+  const m = (j && j.error) || 'El servidor no respondió. Vuelve a intentar.';
+  if (/Clave incorrecta/.test(m)) ls.del('si_panel_pin');
+  mal(new Error(m));
+};
+window.panelSalir = () => { ls.del('si_panel_pin'); try { sessionStorage.removeItem('si_pin') } catch(e){} location.reload(); };
+
+// Se ejecuta dentro del panel, antes que su propio código.
+function puente() {
+  const nuevo = (ok, mal) => new Proxy({}, { get: (_, k) =>
+    k === 'withSuccessHandler' ? f => nuevo(f, mal) :
+    k === 'withFailureHandler' ? f => nuevo(ok, f) :
+    (...a) => { parent.panelLlamar(k, a, r => ok && ok(r), e => mal ? mal(e) : alert(e.message)); } });
+  window.google = { script: { run: nuevo() } };
+  // Si el celular bloquea la ventana nueva (por ejemplo WhatsApp), se abre desde la app.
+  const abrir = window.open.bind(window);
+  window.open = (u, ...r) => { const w = abrir(u, ...r); if (!w && u) parent.location.href = u; return w; };
+  addEventListener('DOMContentLoaded', () => {
+    const h = document.querySelector('#app header h1');
+    if (h) { const b = document.createElement('button'); b.textContent = 'Salir'; b.className = 'app-salir'; b.onclick = () => { if (confirm('¿Salir del panel en este celular? Tendrás que escribir tu clave otra vez.')) parent.panelSalir(); }; h.append(b); }
+  });
+  document.addEventListener('visibilitychange', () => {
+    const a = document.getElementById('app');
+    if (!document.hidden && a && !a.hidden && typeof window.cargar === 'function') window.cargar();
+  });
+}
+const CSS_CEL = '[hidden]{display:none!important}.app-salir{border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:8px;font-size:13px;min-height:36px;padding:0 12px;margin-left:10px}'
+  + '@media(max-width:600px){table{display:block;overflow-x:auto;font-size:13px}input,select,textarea{font-size:16px!important}.hd{flex-wrap:wrap;gap:6px}.hd h1{flex:1 0 100%;display:flex;justify-content:space-between;align-items:center;font-size:20px}.hd>div{width:100%;flex-wrap:wrap;gap:8px!important}.hd .upd{flex:1 0 100%}.hd>div button{flex:1 1 auto;min-height:44px!important;padding:0 8px!important}}';
+
+let abierto = false;
+function mostrar(html) {
+  abierto = true;
+  const pin = ls.get('si_panel_pin');
+  if (pin) { try { sessionStorage.setItem('si_pin', pin) } catch(e){} }
+  const f = document.createElement('iframe');
+  f.title = 'Panel de pedidos';
+  f.srcdoc = html
+    .replace('<head>', () => '<head><meta name="viewport" content="width=device-width, initial-scale=1"><script>(' + puente + ')()<\/script>')
+    .replace('</head>', () => '<style>' + CSS_CEL + '</style></head>');
+  $('carga').hidden = true;
+  document.body.append(f);
+}
+async function abrirPanel() {
+  $('reint').hidden = true; $('msg').textContent = 'Abriendo el panel…';
+  const guardado = ls.get('si_panel_html');
+  if (guardado) mostrar(guardado);
+  try {
+    const j = await (await fetch(URL_S + '?a=panel')).json();
+    if (!j.html || !j.html.includes('id="login"')) throw 0;
+    ls.set('si_panel_html', j.html);   // la próxima vez abre al instante y con la última versión
+    if (!abierto) mostrar(j.html);
+  } catch (e) {
+    if (!abierto) { $('msg').textContent = 'No se pudo abrir el panel. Revisa tu internet.'; $('reint').hidden = false; }
+  }
+}
+$('reint').onclick = abrirPanel;
+abrirPanel();
+
+// Instalación
+const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let aviso = null;
+const verInst = (t, b) => { if (instalada || ls.get('si_panel_noinst')) return; $('instTxt').textContent = t; $('instBtn').hidden = !b; $('inst').hidden = false; };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; verInst('Instala el panel en tu celular', true); });
+addEventListener('appinstalled', () => { $('inst').hidden = true; });
+$('instBtn').onclick = async () => { if (!aviso) return; aviso.prompt(); await aviso.userChoice; aviso = null; $('inst').hidden = true; };
+$('cerrar').onclick = () => { $('inst').hidden = true; ls.set('si_panel_noinst', '1'); };
+if (/iPhone|iPad|iPod/.test(navigator.userAgent)) verInst('Para instalar: toca Compartir y luego "Agregar a inicio"', false);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
