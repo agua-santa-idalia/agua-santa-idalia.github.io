@@ -17,18 +17,14 @@
 html,body{margin:0;height:100%;background:#f4f8fd;font:16px/1.45 Poppins,system-ui,sans-serif;color:#0b1a2e}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 [hidden]{display:none!important}
-#inst{display:flex;align-items:center;gap:10px;background:#ff9f1c;color:#06285c;padding:8px 12px;font-size:14px;font-weight:600}
-#inst span{flex:1}
-#inst button{border:0;border-radius:10px;min-height:44px;padding:0 14px;font:inherit;font-weight:700;background:#06285c;color:#fff}
-#inst #cerrar{background:transparent;color:#06285c;padding:0 8px;font-size:20px}
 #carga{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
 #carga img{width:96px;border-radius:22px}
 #carga button{border:0;border-radius:12px;min-height:48px;padding:0 24px;font:inherit;font-weight:700;background:#0b4fa8;color:#fff}
 iframe{flex:1;border:0;width:100%;min-height:0;display:block}
 </style>
+<script src="instalar.js"></script>
 </head>
 <body>
-<div id="inst" hidden><span id="instTxt"></span><button id="instBtn">Instalar</button><button id="cerrar" aria-label="Cerrar">×</button></div>
 <div id="carga"><img id="ic" alt="" src="data:,"><div id="msg">Abriendo el panel…</div><button id="reint" hidden>Reintentar</button></div>
 <script>
 const URL_S = 'https://script.google.com/macros/s/AKfycbyvijw0fprkYq2MdOu3yajvW4s98PpRtQffmTPEQGQgdioeRzHKA88kEz_u92uUxdAD/exec';
@@ -101,15 +97,6 @@ async function abrirPanel() {
 $('reint').onclick = abrirPanel;
 abrirPanel();
 
-// Instalación
-const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-let aviso = null;
-const verInst = (t, b) => { if (instalada || ls.get('si_panel_noinst')) return; $('instTxt').textContent = t; $('instBtn').hidden = !b; $('inst').hidden = false; };
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; verInst('Instala el panel en tu celular', true); });
-addEventListener('appinstalled', () => { $('inst').hidden = true; });
-$('instBtn').onclick = async () => { if (!aviso) return; aviso.prompt(); await aviso.userChoice; aviso = null; $('inst').hidden = true; };
-$('cerrar').onclick = () => { $('inst').hidden = true; ls.set('si_panel_noinst', '1'); };
-if (/iPhone|iPad|iPod/.test(navigator.userAgent)) verInst('Para instalar: toca Compartir y luego "Agregar a inicio"', false);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
